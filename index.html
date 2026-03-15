@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>uConsole × OpenClaw - 本地AI自动化终端</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Share+Tech+Mono&display=swap');
+        
+        :root {
+            --bg-color: #0a0a0f;
+            --primary: #00ff41;
+            --secondary: #ff0080;
+            --accent: #00ffff;
+            --warning: #ffaa00;
+            --danger: #ff0040;
+            --text: #e0e0e0;
+            --dark: #151520;
+            --grid: rgba(0, 255, 65, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: 'VT323', monospace;
+            font-size: 20px;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* CRT Effect */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(4px); }
+        }
+
+        /* Grid Background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 1000px;
+            transform-style: preserve-3d;
+            animation: gridMove 30s linear infinite;
+            z-index: -2;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translateY(0) rotateX(60deg); }
+            100% { transform: translateY(50px) rotateX(60deg); }
+        }
+
+        /* Header */
+        header {
+            padding: 60px 20px;
+            text-align: center;
+            border-bottom: 4px solid var(--primary);
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(10,10,15,0.95) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glitch {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 3rem;
+            color: var(--primary);
+            text-shadow: 
+                3px 3px var(--secondary),
+                -3px -3px var(--accent);
+            animation: glitch 3s infinite;
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+            letter-spacing: -2px;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        .subtitle {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.3rem;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .tagline {
+            font-size: 1.1rem;
+            color: var(--warning);
+            border: 2px solid var(--warning);
+            display: inline-block;
+            padding: 10px 20px;
+            margin-top: 20px;
+            background: rgba(255, 170, 0, 0.1);
+        }
+
+        /* Navigation */
+        nav {
+            background: var(--dark);
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid var(--secondary);
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            backdrop-filter: blur(10px);
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            padding: 12px 24px;
+            border: 2px solid var(--primary);
+            background: transparent;
+            transition: all 0.3s;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        nav a::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            transition: left 0.3s;
+            z-index: -1;
+        }
+
+        nav a:hover::before {
+            left: 0;
+        }
+
+        nav a:hover {
+            color: var(--bg-color);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Section */
+        section {
+            margin-bottom: 80px;
+            padding: 40px;
+            border: 4px solid var(--primary);
+            background: rgba(21, 21, 32, 0.9);
+            position: relative;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 65, 0.1),
+                inset 0 0 30px rgba(0, 255, 65, 0.05);
+        }
+
+        section::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--accent));
+            z-index: -1;
+            opacity: 0.3;
+            animation: borderRotate 6s linear infinite;
+        }
+
+        @keyframes borderRotate {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        h2 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            color: var(--warning);
+            margin-bottom: 40px;
+            text-shadow: 3px 3px var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        h2::before {
+            content: '▶';
+            color: var(--primary);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Image Gallery */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .img-card {
+            position: relative;
+            border: 3px solid var(--accent);
+            overflow: hidden;
+            background: var(--dark);
+            transition: transform 0.3s;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .img-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 255, 65, 0.2);
+        }
+
+        .img-card img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+            filter: contrast(1.1) brightness(0.9);
+            transition: filter 0.3s;
+        }
+
+        .img-card:hover img {
+            filter: contrast(1.2) brightness(1);
+        }
+
+        .img-caption {
+            padding: 15px;
+            background: rgba(0,0,0,0.8);
+            border-top: 2px solid var(--accent);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+
+        /* Specs Grid */
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .spec-card {
+            background: var(--dark);
+            border: 2px solid var(--accent);
+            padding: 25px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .spec-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 255, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .spec-label {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+            color: var(--secondary);
+            margin-bottom: 15px;
+            display: block;
+            text-transform: uppercase;
+        }
+
+        .spec-value {
+            font-size: 1.4rem;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .spec-detail {
+            margin-top: 10px;
+            font-size: 1rem;
+            color: #888;
+            line-height: 1.4;
+        }
+
+        /* Assembly Timeline */
+        .assembly-timeline {
+            position: relative;
+            padding-left: 60px;
+            margin: 40px 0;
+        }
+
+        .assembly-timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        .step {
+            position: relative;
+            margin-bottom: 50px;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid var(--dark);
+            transition: all 0.3s;
+        }
+
+        .step:hover {
+            border-color: var(--warning);
+            background: rgba(255, 170, 0, 0.1);
+            transform: translateX(10px);
+        }
+
+        .step-number {
+            position: absolute;
+            left: -60px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            background: var(--danger);
+            border: 3px solid var(--warning);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9rem;
+            color: white;
+            box-shadow: 0 0 15px var(--danger);
+        }
+
+        .step-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.85rem;
+            color: var(--warning);
+            margin-bottom: 15px;
+        }
+
+        .step-content {
+            color: var(--text);
+            font-size: 1.15rem;
+            line-height: 1.6;
+        }
+
+        .warning-box {
+            background: rgba(255, 0, 64, 0.15);
+            border: 3px solid var(--danger);
+            padding: 20px;
+            margin: 30px 0;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            line-height: 1.8;
+        }
+
+        /* OpenClaw Section */
+        .openclaw-hero {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+            margin-bottom: 50px;
+        }
+
+        .openclaw-img {
+            border: 4px solid var(--secondary);
+            box-shadow: 0 0 30px rgba(255, 0, 128, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .openclaw-img img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .openclaw-img::after {
+            content: 'AGENT MODE: ACTIVE';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 0, 128, 0.9);
+            color: white;
+            padding: 10px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            text-align: center;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .code-block {
+            background: #0d0d0d;
+            border: 3px solid var(--secondary);
+            padding: 25px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+            margin: 25px 0;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(255, 0, 128, 0.1);
+        }
+
+        .code-block::before {
+            content: 'TERMINAL // OpenClaw Agent';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--bg-color);
+            padding: 0 15px;
+            color: var(--secondary);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+        }
+
+        .code-block code {
+            color: var(--accent);
+            display: block;
+            line-height: 1.8;
+        }
+
+        .code-comment { color: #666; font-style: italic; }
+        .code-command { color: var(--primary); font-weight: bold; }
+        .code-string { color: var(--warning); }
+        .code-highlight { color: var(--danger); text-shadow: 0 0 5px var(--danger); }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, rgba(255,0,128,0.1) 0%, rgba(0,0,0,0.4) 100%);
+            border: 2px solid var(--secondary);
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 0, 128, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .feature-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem;
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+
+        /* Progress Bars */
+        .progress-container {
+            margin: 25px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.65rem;
+            color: var(--text);
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: var(--dark);
+            border: 2px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%;
+            animation: fillProgress 2s ease-out forwards;
+            box-shadow: 0 0 15px var(--primary);
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes fillProgress {
+            to { width: var(--progress); }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        .retro-btn {
+            display: inline-block;
+            padding: 18px 36px;
+            background: transparent;
+            border: 3px solid var(--primary);
+            color: var(--primary);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem;
+            text-decoration: none;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            box-shadow: 
+                4px 4px 0 var(--primary),
+                inset 0 0 15px rgba(0, 255, 65, 0.1);
+        }
+
+        .retro-btn:hover {
+            background: var(--primary);
+            color: var(--bg-color);
+            box-shadow: 
+                0 0 30px var(--primary),
+                inset 0 0 30px rgba(255, 255, 255, 0.2);
+            transform: translate(2px, 2px);
+        }
+
+        .retro-btn.secondary {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            box-shadow: 4px 4px 0 var(--secondary);
+        }
+
+        .retro-btn.secondary:hover {
+            background: var(--secondary);
+            color: white;
+            box-shadow: 0 0 30px var(--secondary);
+        }
+
+        /* Comparison Table */
+        .compare-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 40px 0;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .compare-table th {
+            background: var(--dark);
+            border: 2px solid var(--primary);
+            padding: 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            color: var(--primary);
+            text-align: left;
+        }
+
+        .compare-table td {
+            border: 2px solid rgba(0, 255, 65, 0.3);
+            padding: 20px;
+            font-size: 1.1rem;
+        }
+
+        .compare-table tr:hover {
+            background: rgba(0, 255, 65, 0.05);
+        }
+
+        .check { color: var(--primary); font-weight: bold; }
+        .cross { color: var(--danger); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 60px 20px;
+            border-top: 4px solid var(--secondary);
+            background: var(--dark);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            color: var(--secondary);
+            margin-top: 100px;
+        }
+
+        .ascii-art {
+            font-size: 1.2rem;
+            line-height: 1.2;
+            margin: 30px 0;
+            color: var(--primary);
+            text-shadow: 
+                2px 0 var(--secondary),
+                -2px 0 var(--accent);
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            .glitch { font-size: 1.8rem; }
+            .openclaw-hero { grid-template-columns: 1fr; }
+            h2 { font-size: 1.1rem; }
+            nav a { font-size: 0.6rem; padding: 10px 18px; }
+            .gallery { grid-template-columns: 1fr; }
+            section { padding: 25px; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+            background: var(--bg-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border: 2px solid var(--bg-color);
+        }
+
+        /* Status Indicator */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--primary);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            margin: 20px 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* Skill Tags */
+        .skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .skill-tag {
+            background: rgba(255, 0, 128, 0.2);
+            border: 1px solid var(--secondary);
+            padding: 5px 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--secondary);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .skill-tag:hover {
+            background: var(--secondary);
+            color: white;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+
+    <header>
+        <h1 class="glitch">uConsole</h1>
+        <div class="subtitle">[ 便携式模块化计算机系统 ]</div>
+        <div class="tagline">
+            OPENCLAW READY // LOCAL AI AGENT // 24/7 AUTOMATION
+        </div>
+        <div class="status-indicator">
+            <span class="status-dot"></span>
+            <span>SYSTEM ONLINE | CM4 MODULE DETECTED | AI AGENT STANDBY</span>
+        </div>
+    </header>
+
+    <nav>
+        <a href="#gallery">真机展示</a>
+        <a href="#specs">硬件配置</a>
+        <a href="#assembly">DIY组装</a>
+        <a href="#openclaw">OpenClaw AI</a>
+        <a href="#deploy">部署指南</a>
+    </nav>
+
+    <div class="container">
+        <!-- Real Device Gallery -->
+        <section id="gallery">
+            <h2>真机实拍 // REAL DEVICE</h2>
+            <p style="margin-bottom: 30px; color: var(--accent); font-size: 1.2rem;">
+                ClockworkPi uConsole 实拍展示 - 从内部结构到完整组装
+            </p>
+            
+            <div class="gallery">
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/zedstarr.com/c49a4ae5735bf944ba9c4c1d2037c20210c98a66.jpg" alt="uConsole 内部结构展示">
+                    <div class="img-caption">
+                        [图1] 内部结构：CM4模块 + 双18650电池仓 + 扩展接口
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/carboncomputers.us/398b5ef2547706470eec94adca14c82bace1a3e6.jpg" alt="uConsole 整机外观">
+                    <div class="img-caption">
+                        [图2] 整机外观：5寸IPS屏 + 机械键盘 + 轨迹球
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/canada1.discourse-cdn.com/9115dd045c1c5c626ead3022fe5eab44e1990d60.jpeg" alt="uConsole 手持使用">
+                    <div class="img-caption">
+                        [图3] 手持使用场景：便携Cyberdeck形态
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/liliputing.com/6609318b6649f53d0e3d282939fb1f3ba3638679.jpg" alt="uConsole 键盘细节">
+                    <div class="img-caption">
+                        [图4] 键盘细节：74键背光 + 游戏方向键 + ABXY按钮
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/zedstarr.com/16f19d7356fee930929a164ee73e9c1ce7048ac0.jpg" alt="uConsole 侧面接口">
+                    <div class="img-caption">
+                        [图5] 侧面接口：USB-C供电 + HDMI输出 + GPIO扩展
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/canada1.discourse-cdn.com/65b8b67105558e2b4305101e7bb2e237399cfde5.jpeg" alt="uConsole 4G天线版">
+                    <div class="img-caption">
+                        [图6] 4G LTE版本：外置天线 + 全网通模块
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/tiniuc.com/b33607e7900c23381f2c7e672c9dfdda8d71fbe2.JPG" alt="uConsole 运行黑客模拟器">
+                    <div class="img-caption">
+                        [图7] 实战应用：运行黑客模拟器与网络监控工具
+                    </div>
+                </div>
+                
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/www.hashbangcode.com/53bf6ae0d3af60c375e29b80bdc4028d60113fe3.png" alt="uConsole 系统界面">
+                    <div class="img-caption">
+                        [图8] 系统界面：ClockworkOS桌面环境展示
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Specs Section -->
+        <section id="specs">
+            <h2>系统配置 // HARDWARE SPECS</h2>
+            
+            <div class="specs-grid">
+                <div class="spec-card">
+                    <span class="spec-label">COMPUTE MODULE</span>
+                    <div class="spec-value">Raspberry Pi CM4</div>
+                    <div class="spec-detail">
+                        • Broadcom BCM2711 4核Cortex-A72 @ 1.5GHz<br>
+                        • VideoCore VI GPU (支持OpenGL ES 3.1)<br>
+                        • 可选 1GB/2GB/4GB/8GB LPDDR4<br>
+                        • 可选 8GB/16GB/32GB eMMC闪存
+                    </div>
+                </div>
+                
+                <div class="spec-card">
+                    <span class="spec-label">DISPLAY</span>
+                    <div class="spec-value">5" IPS LCD</div>
+                    <div class="spec-detail">
+                        • 分辨率：1280×720 (720P)<br>
+                        • 可视角度：178°全视角<br>
+                        • 亮度：300cd/m²<br>
+                        • 无触摸层 (轨迹球导航)
+                    </div>
+                </div>
+                
+                <div class="spec-card">
+                    <span class="spec-label">INPUT DEVICE</span>
+                    <div class="spec-value">机械键盘 + 轨迹球</div>
+                    <div class="spec-detail">
+                        • 74键紧凑布局 (Kailh开关)<br>
+                        • 白色背光 (可调亮度)<br>
+                        • 黑莓式光学轨迹球<br>
+                        • 独立方向键 + ABXY游戏键
+                    </div>
+                </div>
+                
+                <div class="spec-card">
+                    <span class="spec-label">POWER SYSTEM</span>
+                    <div class="spec-value">18650 × 2</div>
+                    <div class="spec-detail">
+                        • 双槽电池仓 (可热插拔)<br>
+                        • USB-C PD快充 (5V/3A)<br>
+                        • 续航：6-8小时 (视负载)<br>
+                        • 支持边充边用
+                    </div>
+                </div>
+                
+                <div class="spec-card">
+                    <span class="spec-label">CONNECTIVITY</span>
+                    <div class="spec-value">全功能接口</div>
+                    <div class="spec-detail">
+                        • 双频WiFi 5 (802.11ac)<br>
+                        • 蓝牙5.0 BLE<br>
+                        • 可选4G LTE Cat-4模块<br>
+                        • MicroHDMI ×1, USB-A ×2
+                    </div>
+                </div>
+                
+                <div class="spec-card">
+                    <span class="spec-label">EXPANSION</span>
+                    <div class="spec-value">GPIO + 扩展槽</div>
+                    <div class="spec-detail">
+                        • 40-pin GPIO接口<br>
+                        • MicroSD卡槽 (系统盘)<br>
+                        • PCIe 2.0 ×1 扩展接口<br>
+                        • 预留4G模块天线接口
+                    </div>
+                </div>
+            </div>
+
+            <div class="progress-container" style="margin-top: 40px;">
+                <div class="progress-label">
+                    <span>本地AI算力 (Qwen 3.5 9B)</span>
+                    <span>78%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="--progress: 78%;"></div>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-label">
+                    <span>便携性指数</span>
+                    <span>95%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="--progress: 95%; animation-delay: 0.2s;"></div>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-label">
+                    <span>Geek可玩性</span>
+                    <span>100%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="--progress: 100%; animation-delay: 0.4s; background: linear-gradient(90deg, var(--danger), var(--warning));"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Assembly Section -->
+        <section id="assembly">
+            <h2>组装指南 // DIY ASSEMBLY</h2>
+            <p style="margin-bottom: 30px; color: var(--warning); font-size: 1.2rem;">
+                ⚠ 需要自备 18650 锂电池 (2节) | 基础焊接技能 (天线接口) | 组装时间约 45-60 分钟
+            </p>
+
+            <div class="gallery" style="margin-bottom: 40px;">
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/tiniuc.com/bf2db33b70e8fdb9bb234a1549c5a2c79d65faa2.JPG" alt="uConsole 电池仓细节">
+                    <div class="img-caption">
+                        [组装图1] 电池仓与主板连接细节
+                    </div>
+                </div>
+                <div class="img-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/carboncomputers.us/f7241c5ef645c9df67378fedf719e4f3b29789bc.webp" alt="uConsole 整机展示">
+                    <div class="img-caption">
+                        [组装图2] 完整组装后的便携形态
+                    </div>
+                </div>
+            </div>
+
+            <div class="assembly-timeline">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-title">核心模块安装</div>
+                    <div class="step-content">
+                        将 Raspberry Pi CM4 计算模块对准主板 SODIMM 插槽，以45度角插入后压平，确保200pin金手指完全接触。
+                        安装WiFi/蓝牙天线至CM4的U.FL接口 (需要精细焊接或IPEX接口按压)。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-title">显示系统组装</div>
+                    <div class="step-content">
+                        连接5英寸IPS显示屏的MIPI DSI排线至主板FPC接口，注意蓝色面朝上。
+                        安装铝合金屏幕支架，使用M2.5螺丝固定。连接背光驱动线。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-title">键盘与轨迹球模块</div>
+                    <div class="step-content">
+                        将键盘PCB安装至前面板，通过软排线连接主板。
+                        轨迹球模块通过磁性触点与主板连接，测试滚动顺畅度。
+                        安装键盘背光扩散片和导光板。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-title">电源管理系统</div>
+                    <div class="step-content">
+                        安装电池仓正负极弹簧触点 (注意弹簧方向)。
+                        装入两节18650锂电池 (推荐Samsung 35E或Panasonic NCR18650B)。
+                        连接电池管理板(BMS)至主板电源接口，注意极性。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">5</div>
+                    <div class="step-title">外壳整合与4G模块 (可选)</div>
+                    <div class="step-content">
+                        如需4G功能，先将LTE模块插入PCIe插槽，连接天线馈线至外壳天线触点。
+                        使用2.5mm内六角螺丝固定铝合金外壳 (共8颗螺丝)。
+                        按对角线顺序预紧，再逐一锁紧 (扭矩0.8Nm)。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">6</div>
+                    <div class="step-title">系统初始化</div>
+                    <div class="step-content">
+                        插入预装ClockworkOS的MicroSD卡 (随附32GB)。
+                        首次启动需连接WiFi并更新固件：
+                        <code style="display: block; margin-top: 10px; color: var(--accent); background: rgba(0,0,0,0.5); padding: 10px;">
+                            sudo apt update && sudo apt full-upgrade -y<br>
+                            sudo rpi-eeprom-update -a
+                        </code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="warning-box">
+                <span>⚠ WARNING</span>
+                <div>
+                    静电敏感设备！操作前请触摸接地金属释放静电。CM4模块对静电极其敏感，建议在防静电手环或防静电垫环境下操作。电池安装时注意正负极，反接可能导致电源管理芯片烧毁。
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <a href="https://github.com/clockworkpi/uConsole" class="retro-btn" target="_blank">官方图纸下载</a>
+                <a href="#" class="retro-btn secondary">组装视频教程</a>
+            </div>
+        </section>
+
+        <!-- OpenClaw Section -->
+        <section id="openclaw">
+            <h2>OpenClaw AI代理 // LOCAL AUTOMATION</h2>
+            
+            <div class="openclaw-hero">
+                <div>
+                    <p style="font-size: 1.3rem; margin-bottom: 20px; line-height: 1.6;">
+                        <strong style="color: var(--secondary);">OpenClaw</strong> 是一个开源的本地AI代理框架，让你在uConsole上运行完全离线的AI自动化任务。
+                        不同于云端AI助手，OpenClaw在本地执行命令、管理文件、自动化浏览器操作，成为你的24/7私人Jarvis。
+                    </p>
+                    
+                    <div class="skill-tags">
+                        <span class="skill-tag">文件管理</span>
+                        <span class="skill-tag">浏览器自动化</span>
+                        <span class="skill-tag">代码生成</span>
+                        <span class="skill-tag">系统监控</span>
+                        <span class="skill-tag">消息推送</span>
+                        <span class="skill-tag">智能家居</span>
+                    </div>
+
+                    <ul style="list-style: none; margin: 25px 0; font-size: 1.1rem;">
+                        <li style="padding: 8px 0; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: var(--primary);">➤</span>
+                            本地运行Qwen 3.5 9B模型，无需API密钥
+                        </li>
+                        <li style="padding: 8px 0; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: var(--primary);">➤</span>
+                            通过Telegram/Discord远程控制你的uConsole
+                        </li>
+                        <li style="padding: 8px 0; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: var(--primary);">➤</span>
+                            持久化记忆：自动学习你的习惯和偏好
+                        </li>
+                        <li style="padding: 8px 0; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: var(--primary);">➤</span>
+                            100+技能插件：GitHub、Gmail、Home Assistant集成
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="openclaw-img">
+                    <img src="https://kimi-web-img.moonshot.cn/img/www.hashbangcode.com/53bf6ae0d3af60c375e29b80bdc4028d60113fe3.png" alt="uConsole运行OpenClaw">
+                </div>
+            </div>
+
+            <h3 style="color: var(--warning); margin: 40px 0 20px; font-family: 'Press Start 2P'; font-size: 0.9rem;">
+                在uConsole上部署OpenClaw
+            </h3>
+
+            <div class="code-block">
+                <code>
+<span class="code-comment"># 1. 安装Ollama本地模型管理器 (ARM64优化版)</span>
+<span class="code-command">curl -fsSL</span> <span class="code-string">https://ollama.com/install.sh</span> | <span class="code-command">sh</span>
+
+<span class="code-comment"># 2. 拉取Qwen 3.5 9B模型 (适合CM4 4GB内存)</span>
+<span class="code-command">ollama pull</span> <span class="code-string">qwen2.5:9b</span>
+
+<span class="code-comment"># 3. 安装Node.js 20.x (OpenClaw运行环境)</span>
+<span class="code-command">curl -fsSL</span> <span class="code-string">https://deb.nodesource.com/setup_20.x</span> | <span class="code-command">sudo -E bash -</span>
+<span class="code-command">sudo apt install</span> <span class="code-string">-y nodejs</span>
+
+<span class="code-comment"># 4. 克隆OpenClaw仓库</span>
+<span class="code-command">git clone</span> <span class="code-string">https://github.com/OpenClaw/agents.git</span> <span class="code-string">~/openclaw</span>
+<span class="code-command">cd</span> <span class="code-string">~/openclaw</span>
+
+<span class="code-comment"># 5. 安装依赖并配置 (选择Local Model模式)</span>
+<span class="code-command">npm install</span>
+<span class="code-command">npm run setup</span> <span class="code-string">-- --local-model</span>
+
+<span class="code-comment"># 6. 配置Ollama作为后端模型</span>
+<span class="code-command">cat</span> > <span class="code-string">~/.openclaw/config.json</span> << <span class="code-string">'EOF'</span>
+{
+  <span class="code-string">"modelProvider"</span>: <span class="code-string">"ollama"</span>,
+  <span class="code-string">"model"</span>: <span class="code-string">"qwen2.5:9b"</span>,
+  <span class="code-string">"baseUrl"</span>: <span class="code-string">"http://localhost:11434"</span>,
+  <span class="code-string">"memory"</span>: <span class="code-string">"local"</span>
+}
+<span class="code-string">EOF</span>
+
+<span class="code-comment"># 7. 启动OpenClaw Agent (后台模式)</span>
+<span class="code-command">npm start</span> <span class="code-string">&</span>
+
+<span class="code-comment"># 8. 查看Agent状态</span>
+<span class="code-command">tail -f</span> <span class="code-string">~/.openclaw/logs/agent.log</span>
+                </code>
+            </div>
+
+            <h3 style="color: var(--warning); margin: 40px 0 20px; font-family: 'Press Start 2P'; font-size: 0.9rem;">
+                实用自动化场景
+            </h3>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <div class="feature-title">代码助手</div>
+                    <p>自动生成脚本、调试程序、管理Git仓库，通过Telegram接收代码审查报告</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-title">系统监控</div>
+                    <p>24/7监控uConsole温度、电池状态，自动清理日志文件，异常时推送警报</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <div class="feature-title">离线浏览</div>
+                    <p>本地抓取网页内容、生成摘要，完全离线工作，保护隐私</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">🏠</div>
+                    <div class="feature-title">智能家居</div>
+                    <p>通过GPIO控制外设，集成Home Assistant，语音控制家电 (需USB麦克风)</p>
+                </div>
+            </div>
+
+            <div class="code-block" style="border-color: var(--warning);">
+                <code>
+<span class="code-comment"># 示例：创建自动备份技能 (backup-skill.md)</span>
+---
+<span class="code-highlight">name</span>: <span class="code-string">auto-backup</span>
+<span class="code-highlight">description</span>: <span class="code-string">"自动备份重要文件到外部存储"</span>
+<span class="code-highlight">triggers</span>:
+  - <span class="code-string">"每天凌晨2点备份"</span>
+  - <span class="code-string">"备份我的文档"</span>
+<span class="code-highlight">actions</span>:
+  1. <span class="code-command">rsync -avz</span> <span class="code-string">~/Documents /mnt/usb/backup/</span>
+  2. <span class="code-command">notify-send</span> <span class="code-string">"备份完成"</span>
+  3. <span class="code-command">logger</span> <span class="code-string">"Auto-backup executed"</span>
+---
+
+<span class="code-comment"># 放置到技能目录后重启Agent</span>
+<span class="code-command">cp</span> <span class="code-string">backup-skill.md ~/.openclaw/skills/</span>
+<span class="code-command">systemctl restart</span> <span class="code-string">openclaw</span>
+                </code>
+            </div>
+        </section>
+
+        <!-- Deployment Comparison -->
+        <section id="deploy">
+            <h2>部署方案对比 // DEPLOYMENT</h2>
+            
+            <table class="compare-table">
+                <thead>
+                    <tr>
+                        <th>特性</th>
+                        <th>uConsole + OpenClaw</th>
+                        <th>云端AI助手</th>
+                        <th>本地服务器</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>隐私保护</td>
+                        <td class="check">✓ 完全离线</td>
+                        <td class="cross">✗ 数据上传云端</td>
+                        <td class="check">✓ 本地运行</td>
+                    </tr>
+                    <tr>
+                        <td>便携性</td>
+                        <td class="check">✓ 口袋尺寸</td>
+                        <td class="check">✓ 手机App</td>
+                        <td class="cross">✗ 固定机位</td>
+                    </tr>
+                    <tr>
+                        <td>API费用</td>
+                        <td class="check">✓ 零费用</td>
+                        <td class="cross">✗ 按量付费</td>
+                        <td class="check">✓ 零费用</td>
+                    </tr>
+                    <tr>
+                        <td>GPIO硬件控制</td>
+                        <td class="check">✓ 原生支持</td>
+                        <td class="cross">✗ 不支持</td>
+                        <td class="cross">✗ 需扩展板</td>
+                    </tr>
+                    <tr>
+                        <td>续航能力</td>
+                        <td class="check">✓ 6-8小时</td>
+                        <td class="check">✓ 依赖手机</td>
+                        <td class="cross">✗ 市电依赖</td>
+                    </tr>
+                    <tr>
+                        <td>物理键盘</td>
+                        <td class="check">✓ 机械键盘</td>
+                        <td class="cross">✗ 触摸屏</td>
+                        <td class="cross">✗ 外接键盘</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="btn-group" style="margin-top: 50px;">
+                <a href="https://www.clockworkpi.com/" class="retro-btn" target="_blank">购买 uConsole</a>
+                <a href="https://github.com/OpenClaw/agents" class="retro-btn secondary" target="_blank">OpenClaw GitHub</a>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <div class="ascii-art">
+    ██╗   ██╗ ██████╗ ██████╗ ███╗   ██╗███████╗ ██████╗ ██╗     ███████╗
+    ██║   ██║██╔═══██╗██╔══██╗████╗  ██║██╔════╝██╔═══██╗██║     ██╔════╝
+    ██║   ██║██║   ██║██████╔╝██╔██╗ ██║███████╗██║   ██║██║     █████╗  
+    ██║   ██║██║   ██║██╔══██╗██║╚██╗██║╚════██║██║   ██║██║     ██╔══╝  
+    ╚██████╔╝╚██████╔╝██║  ██║██║ ╚████║███████║╚██████╔╝███████╗██║     
+     ╚═════╝  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝ ╚═════╝ ╚══════╝╚═╝     
+        </div>
+        <p style="margin-top: 30px; line-height: 2;">
+            © 2026 CLOCKWORKPI × OPENCLAW<br>
+            <span style="color: var(--primary);">LOCAL FIRST // PRIVACY FIRST // GEEK FOREVER</span>
+        </p>
+        <p style="margin-top: 20px; font-size: 0.6rem; color: #666;">
+            本站为爱好者制作的演示页面，非官方网站 | 真机图片来源于社区用户分享
+        </p>
+    </footer>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('nav a').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Random glitch effect
+        setInterval(() => {
+            const glitch = document.querySelector('.glitch');
+            if (Math.random() > 0.95) {
+                glitch.style.textShadow = `
+                    ${Math.random() * 10 - 5}px ${Math.random() * 10 - 5}px var(--secondary),
+                    ${Math.random() * 10 - 5}px ${Math.random() * 10 - 5}px var(--accent)
+                `;
+                setTimeout(() => {
+                    glitch.style.textShadow = '3px 3px var(--secondary), -3px -3px var(--accent)';
+                }, 100);
+            }
+        }, 3000);
+
+        // Skill tag interaction
+        document.querySelectorAll('.skill-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                this.style.background = 'var(--secondary)';
+                this.style.color = 'white';
+                setTimeout(() => {
+                    this.style.background = '';
+                    this.style.color = '';
+                }, 300);
+            });
+        });
+    </script>
+</body>
+</html>
