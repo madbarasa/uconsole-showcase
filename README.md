@@ -122,7 +122,7 @@ uconsole-showcase/
 ## 📮 联系方式
 
 - GitHub Issues: [提交问题](https://github.com/ma'd'bar'a'sa/uconsole-showcase/issues)
-- Twitter/X: [@你的Twitter](https://twitter.com/OpenClaw_cn_bj)
+- Twitter/X: (https://twitter.com/OpenClaw_cn_bj)
 - Email: hoho.xj@163.com
 
 ---
